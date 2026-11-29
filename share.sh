@@ -9,12 +9,32 @@ export WARDROBE_INVITE_CODE="$(cat .share-password)"   # people need this code t
 export WARDROBE_SECRET_KEY="$(cat .secret-key)"
 export WARDROBE_DEBUG=0
 
+PORT=8000
+
+# Never publish whatever happens to be on the port. If something else is using it, stop here.
+if lsof -nP -iTCP:$PORT -sTCP:LISTEN >/dev/null 2>&1; then
+  echo "Port $PORT is already in use, so nothing was shared. What is using it:"
+  lsof -nP -iTCP:$PORT -sTCP:LISTEN | tail -n +2
+  echo "Stop that first (or ask Claude to), then run ./share.sh again."
+  exit 1
+fi
+
 python manage.py migrate --noinput >/dev/null
-python manage.py runserver --insecure --noreload 127.0.0.1:8000 >server.log 2>&1 &
+python manage.py runserver --insecure --noreload 127.0.0.1:$PORT >server.log 2>&1 &
 SERVER=$!
+trap 'kill $SERVER 2>/dev/null' EXIT
+
+# Only open the tunnel once our own server answers, and only if it really is the wardrobe app.
+for _ in $(seq 1 30); do
+  kill -0 $SERVER 2>/dev/null || { echo "The wardrobe server did not start. See server.log. Nothing was shared."; exit 1; }
+  grep -q "Welcome back" < <(curl -s --max-time 2 "http://127.0.0.1:$PORT/login/") && break
+  sleep 1
+done
+grep -q "Welcome back" < <(curl -s --max-time 2 "http://127.0.0.1:$PORT/login/") || { echo "The wardrobe server did not answer. Nothing was shared."; exit 1; }
+
 caffeinate -dis &   # stops the Mac sleeping while sharing
 SLEEP=$!
-ngrok http 8000 --log=stdout >ngrok.log 2>&1 &
+ngrok http $PORT --log=stdout >ngrok.log 2>&1 &
 NGROK=$!
 trap 'kill $SERVER $SLEEP $NGROK 2>/dev/null' EXIT
 
