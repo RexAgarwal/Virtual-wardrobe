@@ -11,7 +11,7 @@ class ItemForm(forms.ModelForm):
         widgets = {
             'formality': forms.NumberInput(attrs={'type': 'range', 'min': 1, 'max': 5}),
             'notes': forms.Textarea(attrs={'rows': 3}),
-            'photo': forms.ClearableFileInput(attrs={'accept': 'image/*', 'capture': 'environment'}),
+            'photo': forms.ClearableFileInput(attrs={'accept': 'image/*'}),
         }
 
 
@@ -62,7 +62,7 @@ class PerfumeForm(forms.ModelForm):
         widgets = {
             'rating': forms.NumberInput(attrs={'type': 'range', 'min': 0, 'max': 5}),
             'comments': forms.Textarea(attrs={'rows': 3}),
-            'photo': forms.ClearableFileInput(attrs={'accept': 'image/*', 'capture': 'environment'}),
+            'photo': forms.ClearableFileInput(attrs={'accept': 'image/*'}),
         }
         labels = {'comments': 'Your thoughts'}
 
